@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Simulator SAKU QRIS</title>
+<meta name="claude:search" content="Simulator interaktif untuk SAKU QRIS, gagasan fitur pembayaran QRIS yang memisahkan sebagian omzet pedagang ke tabungan dan pembelian aset bersama bank syariah. Pengunjung mengatur omzet dan harga aset, mencoba satu pembayaran, lalu menjalankan perjalanan tiga fase Menabung, Bermitra, Mandiri dengan grafik kepemilikan dan tabungan. Berupa halaman satu layar dengan geser dan tombol putar, bernuansa infografis krem dan biru tua.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,600;0,8..60,700;1,8..60,600&display=swap" rel="stylesheet">
+<style>
+/* Palet: krem muda, biru tua (pedagang), merah (bank/aksen), emas (label), kuning stabilo. Tata letak: satu kolom, kartu putih berurutan seperti infografis esai. */
+:root{
+  --bg1:#f8e9e4; --bg2:#f1efec; --card:#ffffff; --ink:#1a1b2e; --muted:#5b5e72;
+  --navy:#1d2b5a; --red:#c4262e; --gold:#8a6414; --hi:#f9dc7c; --line:#e2dbd0; --soft:#faf6f0;
+  --serif:'Source Serif 4','Liberation Serif',Georgia,serif;
+  --sans:'IBM Plex Sans','Segoe UI',Arial,sans-serif;
+  --mono:'IBM Plex Mono',Consolas,monospace;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:linear-gradient(160deg,var(--bg1),var(--bg2) 60%,#eceaf3);background-attachment:fixed;color:var(--ink);font:400 16px/1.5 var(--sans);padding:0 0 48px}
+.wrap{max-width:980px;margin:0 auto;padding:28px 16px 0;display:flex;flex-direction:column;gap:18px}
+.pill{align-self:flex-start;background:#fff;border-radius:999px;padding:8px 16px;font:600 13px var(--mono);letter-spacing:.14em;text-transform:uppercase}
+.pill:before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--red);margin-right:9px}
+h1{font:700 clamp(30px,5vw,46px)/1.12 var(--serif);margin:6px 0 0;text-wrap:balance}
+h1 em{color:var(--red);font-style:italic}
+.lead{color:var(--muted);max-width:62ch;margin:0}
+h2{font:700 24px/1.2 var(--serif);margin:0;text-wrap:balance}
+.lab{font:600 12px var(--mono);letter-spacing:.13em;text-transform:uppercase;color:var(--gold)}
+.card{background:var(--card);border-radius:20px;padding:22px;display:flex;flex-direction:column;gap:16px}
+.card.hot{border:3px solid var(--red)}
+mark{background:linear-gradient(transparent 52%,var(--hi) 52%);color:inherit;padding:0 2px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.ctl{display:flex;flex-direction:column;gap:6px;min-width:0}
+.ctl label{font-weight:600;font-size:15px}
+.ctl .val{font:700 28px var(--serif);color:var(--navy)}
+.ctl small{color:var(--muted);font-size:13px}
+input[type=range]{width:100%;accent-color:var(--red);height:28px}
+input[type=number],select{font:500 16px var(--sans);padding:9px 12px;border:1.5px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);width:100%}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--navy);outline-offset:2px}
+button{font:600 15px var(--sans);border:0;border-radius:999px;padding:11px 20px;cursor:pointer;background:var(--navy);color:#fff}
+button.alt{background:#fff;color:var(--navy);border:2px solid var(--navy)}
+button.red{background:var(--red)}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{background:#fff;color:var(--navy);border:2px solid var(--line);padding:9px 16px}
+.seg button[aria-pressed=true]{background:var(--navy);color:#fff;border-color:var(--navy)}
+.pay{display:flex;flex-direction:column;gap:10px}
+.bar{display:flex;height:46px;border-radius:12px;overflow:hidden;background:#eee;font:600 13px var(--mono)}
+.bar div{display:flex;align-items:center;justify-content:center;color:#fff;white-space:nowrap;overflow:hidden;transition:flex-grow .35s}
+.bar .b1{background:var(--red)} .bar .b2{background:var(--gold)} .bar .b3{background:var(--navy)}
+.split{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.sp{background:var(--soft);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:4px;border-top:5px solid var(--navy)}
+.sp.r{border-color:var(--red)} .sp.g{border-color:var(--gold)}
+.sp b{font:700 24px var(--serif)}
+.sp span{font-size:14px;color:var(--muted)}
+.note{background:#fff7d6;border-radius:14px;padding:12px 16px;font-size:15px}
+.warn{background:#fde8e8;border-radius:14px;padding:12px 16px;font-size:15px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.tile{background:var(--soft);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:2px}
+.tile b{font:700 24px/1.15 var(--serif);color:var(--navy);font-variant-numeric:tabular-nums}
+.tile span{font-size:13px;color:var(--muted)}
+.phase{display:inline-block;padding:4px 12px;border-radius:999px;font:600 13px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:#fff;background:var(--navy)}
+.phase.p2{background:var(--red)} .phase.p3{background:var(--gold)}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+svg{width:100%;height:auto;display:block}
+svg text{font-family:var(--sans)}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:560px;font-variant-numeric:tabular-nums}
+th,td{padding:10px 12px;text-align:right;border-bottom:1px solid var(--line);font-size:15px}
+th:first-child,td:first-child{text-align:left}
+th{font:600 12px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--gold)}
+tr.cur td{background:#fff7d6;font-weight:600}
+.foot{font-size:13px;color:var(--muted);max-width:80ch}
+@media (max-width:760px){.grid3,.grid2,.split{grid-template-columns:1fr}.card{padding:18px}}
+@media (prefers-reduced-motion:reduce){.bar div{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="pill">Prototipe interaktif</div>
+<header>
+  <h1>Coba SAKU QRIS <em>seperti Bu Sari</em></h1>
+  <p class="lead">Bu Sari berjualan nasi rames dan menerima pembayaran QRIS. Dengan SAKU QRIS, sebagian dari setiap pembayaran dipisah otomatis untuk menabung, lalu bila ia mau, untuk memiliki aset usaha bersama bank syariah. Ubah angkanya, coba satu pembayaran, lalu jalankan perjalanannya dari hari pertama sampai aset menjadi miliknya.</p>
+</header>
+
+<section class="card" aria-labelledby="s1">
+  <div class="lab">1 · Atur ilustrasi</div>
+  <h2 id="s1">Siapa Bu Sari dan apa yang ingin ia beli?</h2>
+  <div class="grid3">
+    <div class="ctl">
+      <label for="omzet">Omzet QRIS per hari</label>
+      <div class="val" id="omzetV"></div>
+      <input type="range" id="omzet" min="100000" max="600000" step="10000" value="300000">
+      <small>Contoh dasar esai: Rp300 ribu (30% dari omzet Rp1 juta). Rem aktif di bawah Rp100 ribu.</small>
+    </div>
+    <div class="ctl">
+      <label for="aset">Harga aset (misalnya freezer)</label>
+      <div class="val" id="asetV"></div>
+      <input type="range" id="aset" min="2000000" max="10000000" step="500000" value="4000000">
+      <small>Dibagi menjadi unit senilai Rp1 juta. Bank membayar langsung ke penjual.</small>
+    </div>
+    <div class="ctl">
+      <label for="bulan1">Lama fase Menabung</label>
+      <div class="val" id="bulan1V"></div>
+      <input type="range" id="bulan1" min="3" max="6" step="1" value="6">
+      <small>3 bulan = jalur cepat bagi pedagang dengan riwayat QRIS minimal 6 bulan. Porsi modal minimal 10%.</small>
+    </div>
+  </div>
+  <div class="note" id="plan"></div>
+</section>
+
+<section class="card" aria-labelledby="s2">
+  <div class="lab">2 · Satu pembayaran, tiga kantong</div>
+  <h2 id="s2">Pembeli memindai kode QRIS. Ke mana uangnya pergi?</h2>
+  <div class="grid3">
+    <div class="ctl">
+      <label for="nom">Nominal pembayaran (Rp)</label>
+      <input type="number" id="nom" value="25000" min="1000" max="5000000" step="1000">
+    </div>
+    <div class="ctl">
+      <label for="omzetHari">Omzet QRIS Bu Sari hari ini (Rp)</label>
+      <input type="number" id="omzetHari" value="300000" min="0" max="3000000" step="10000">
+      <small>Di bawah Rp100 ribu, rem otomatis menahan semua potongan.</small>
+    </div>
+    <div class="ctl">
+      <span class="lab" style="margin-bottom:4px">Fase</span>
+      <div class="seg" id="phaseSeg" role="group" aria-label="Pilih fase">
+        <button type="button" data-p="1" aria-pressed="false">Menabung</button>
+        <button type="button" data-p="2" aria-pressed="true">Bermitra</button>
+        <button type="button" data-p="3" aria-pressed="false">Mandiri</button>
+      </div>
+    </div>
+  </div>
+  <div class="pay">
+    <div class="bar" id="payBar" role="img" aria-label="Pembagian pembayaran"></div>
+    <div class="split" id="paySplit"></div>
+  </div>
+  <div class="note" id="payNote"></div>
+</section>
+
+<section class="card hot" aria-labelledby="s3">
+  <div class="lab">3 · Perjalanan Bu Sari</div>
+  <h2 id="s3">Geser waktu, atau tekan putar</h2>
+  <div class="row">
+    <button type="button" id="play">Putar</button>
+    <button type="button" class="alt" id="jump1">Awal fase Menabung</button>
+    <button type="button" class="alt" id="jump2">Awal fase Bermitra</button>
+    <button type="button" class="alt" id="jump3">Awal fase Mandiri</button>
+  </div>
+  <div class="ctl">
+    <label for="hari">Waktu: <span id="hariV"></span></label>
+    <input type="range" id="hari" min="0" max="100" step="1" value="0">
+  </div>
+  <div><span class="phase" id="phaseTag"></span> <span id="phaseText" style="margin-left:6px"></span></div>
+  <div class="tiles" id="tiles"></div>
+  <div>
+    <div class="lab" style="margin-bottom:6px">Siapa memiliki aset</div>
+    <svg id="ch1" viewBox="0 0 900 230" role="img" aria-label="Grafik kepemilikan aset dari waktu ke waktu"></svg>
+  </div>
+  <div>
+    <div class="lab" style="margin-bottom:6px">Saldo tabungan Bu Sari</div>
+    <svg id="ch2" viewBox="0 0 900 170" role="img" aria-label="Grafik saldo tabungan dari waktu ke waktu"></svg>
+  </div>
+</section>
+
+<section class="card" aria-labelledby="s4">
+  <div class="lab">4 · Bagaimana bila omzet berubah</div>
+  <h2 id="s4">Saat sepi, bank ikut menanggung</h2>
+  <p class="lead" style="margin:0">Bagi hasil total ke bank hampir sama di semua omzet, tetapi saat sepi modal bank tertahan lebih lama sehingga imbal tahunannya turun. Itulah pembagian risiko dalam akad musyarakah mutanaqisah. Baris kuning adalah omzet yang sedang Anda pilih.</p>
+  <div class="tw"><table id="tbl"><thead><tr><th>Omzet QRIS harian</th><th>Setoran bank per hari</th><th>Lama Bermitra</th><th>Bagi hasil total</th><th>Imbal bank setara per tahun</th></tr></thead><tbody></tbody></table></div>
+</section>
+
+<section class="card" aria-labelledby="s5">
+  <div class="lab">5 · Pengaman</div>
+  <h2 id="s5">Bagaimana bila usahanya tutup?</h2>
+  <div class="grid2">
+    <div class="ctl">
+      <label for="resale">Harga jual aset bekas</label>
+      <div class="val" id="resaleV"></div>
+      <input type="range" id="resale" min="20" max="100" step="5" value="60">
+      <small>Persen dari harga beli. Dihitung pada titik waktu yang sedang dipilih di bagian 3.</small>
+      <div><button type="button" class="red" id="closeBtn">Usaha tutup pada titik waktu ini</button></div>
+    </div>
+    <div id="closeOut" class="note" aria-live="polite">Geser waktu di bagian 3, lalu tekan tombol ini untuk melihat siapa menerima apa.</div>
+  </div>
+  <p class="foot" style="margin:0">Pengaman lain: tabungan tidak dipakai menutup setoran bank kecuali terbukti terjadi kecurangan, dan pedagang boleh membeli unit bank lebih cepat tanpa biaya.</p>
+</section>
+
+<p class="foot">Prototipe ini melengkapi esai "SAKU QRIS: Inovasi Fintech Syariah Berbasis Transaksi QRIS" untuk Universitas Islamic Insight Fest 2027. Semua angka adalah ilustrasi dan simulasi penulis: 26 hari buka per bulan, bagi hasil 0,75% omzet dikali porsi bank, potongan 2% saat Menabung, 5% saat Bermitra (4% bank + 1% tabungan) dan Mandiri. Ini bukan produk bank yang sudah berjalan dan bukan penawaran pembiayaan.</p>
+</div>
+
+<script>
+(function(){
+'use strict';
+var $=function(i){return document.getElementById(i)};
+var rp=function(n){return 'Rp'+Math.round(n).toLocaleString('id-ID')};
+var DAYS=26, CUT_SAVE=0.02, CUT_BANK=0.04, CUT_CAD=0.01, K=0.0075, REM=100000, UNIT=1000000;
+var NAVY='#1d2b5a', RED='#c4262e', GOLD='#8a6414', MUTED='#5b5e72', LINE='#e2dbd0';
+
+var S={omzet:300000,aset:4000000,bulan1:6,sim:null,day:0,timer:null};
+
+function plan(omzet,aset,bulan1){
+  var perBulan=CUT_SAVE*omzet*DAYS, ext=false, b=bulan1;
+  var need=Math.ceil(0.10*aset/perBulan);
+  if(b<need){b=need;ext=true;}
+  var saved=perBulan*b;
+  var ped=Math.round(saved/250000)*250000;
+  ped=Math.max(0.10*aset,Math.min(0.5*aset,ped));
+  return {bulan1:b,extended:ext,saved:saved,ped:ped,bank0:aset-ped,porsiPed:ped/aset};
+}
+function build(omzet,aset,bulan1){
+  var p=plan(omzet,aset,bulan1), days=[], tab=0, i;
+  var p1=p.bulan1*DAYS;
+  days.push({ph:1,tab:0,bank:null,bh:0});
+  for(i=0;i<p1;i++){tab+=CUT_SAVE*omzet;days.push({ph:1,tab:tab,bank:null,bh:0});}
+  tab=0;
+  var bank=p.bank0, bh=0, i2=days.length;
+  days.push({ph:2,tab:0,bank:bank,bh:0});
+  var guard=0;
+  while(bank>0.5&&guard<4000){
+    var h=K*omzet*(bank/aset), pay=Math.min(CUT_BANK*omzet-h,bank);
+    bank-=pay; bh+=h; tab+=CUT_CAD*omzet; guard++;
+    days.push({ph:2,tab:tab,bank:Math.max(bank,0),bh:bh});
+  }
+  var i3=days.length-1;
+  days[i3].ph=3; days[i3].bank=0;
+  for(i=0;i<5*DAYS;i++){tab+=0.05*omzet;days.push({ph:3,tab:tab,bank:0,bh:bh});}
+  return {p:p,days:days,i2:i2,i3:i3,omzet:omzet,aset:aset};
+}
+function quick(omzet,aset,porsiPed){
+  var bank=aset*(1-porsiPed), bh=0, d=0, area=0, g=0;
+  while(bank>0.5&&g<6000){
+    var h=K*omzet*(bank/aset), pay=Math.min(CUT_BANK*omzet-h,bank);
+    area+=bank; bank-=pay; bh+=h; d++; g++;
+  }
+  var yrs=d/DAYS/12;
+  return {months:d/DAYS,bh:bh,yield:(bh/((area/d)*yrs))*100,perDay:CUT_BANK*omzet};
+}
+function dayLabel(d){
+  var m=d/DAYS;
+  return 'hari ke-'+d+' (bulan '+(Math.floor(d/DAYS)+1)+')';
+}
+
+/* ---- bagian 1 ---- */
+function readParams(){
+  S.omzet=+$('omzet').value; S.aset=+$('aset').value; S.bulan1=+$('bulan1').value;
+  $('omzetV').textContent=rp(S.omzet); $('asetV').textContent=rp(S.aset);
+  $('bulan1V').textContent=S.bulan1+' bulan';
+  var oldMax=S.sim?S.sim.days.length-1:1, frac=S.day/oldMax;
+  S.sim=build(S.omzet,S.aset,S.bulan1);
+  var n=S.sim.days.length-1; $('hari').max=n; S.day=Math.min(n,Math.round(frac*n)); $('hari').value=S.day;
+  var p=S.sim.p;
+  var txt='Selama '+p.bulan1+' bulan, 2% dari setiap pembayaran QRIS masuk tabungan: terkumpul ±'+rp(p.saved)+'. Tabungan itu dibulatkan menjadi '+rp(p.ped)+' ('+Math.round(p.porsiPed*100)+'%) sebagai porsi modal Bu Sari, dan bank menambah '+rp(p.bank0)+'.';
+  if(p.extended) txt+=' Tabungan awal belum mencapai 10% harga aset, jadi fase Menabung diperpanjang otomatis.';
+  $('plan').textContent=txt;
+  if(!$('omzetHari').dataset.touched){$('omzetHari').value=S.omzet;}
+  renderPay(); renderSim(); renderTable(); $('closeOut').textContent='Geser waktu di bagian 3, lalu tekan tombol ini untuk melihat siapa menerima apa.';
+}
+
+/* ---- bagian 2 ---- */
+var payPhase=2;
+function renderPay(){
+  var nom=+$('nom').value||0, om=+$('omzetHari').value||0, ph=payPhase;
+  var rem=om<REM, porsiBank=S.sim.p.bank0/S.aset;
+  var bank=0,bh=0,unit=0,tab=0,usaha;
+  if(!rem){
+    if(ph===1){tab=CUT_SAVE*nom;}
+    else if(ph===2){bank=CUT_BANK*nom;bh=K*nom*porsiBank;unit=bank-bh;tab=CUT_CAD*nom;}
+    else{tab=0.05*nom;}
+  }
+  usaha=nom-bank-tab;
+  var tot=Math.max(nom,1);
+  $('payBar').innerHTML='';
+  var segs=[['b1',bank,'Bank'],['b2',tab,'Tabungan'],['b3',usaha,'Usaha']];
+  segs.forEach(function(s){
+    var d=document.createElement('div'); d.className=s[0]; d.style.flexGrow=Math.max(s[1]/tot,0.0001)*100;
+    if(s[1]/tot>0.12) d.textContent=s[2]; $('payBar').appendChild(d);
+  });
+  var sp=$('paySplit'); sp.innerHTML='';
+  function card(cls,title,val,desc){var c=document.createElement('div');c.className='sp '+cls;var t=document.createElement('span');t.textContent=title;var b=document.createElement('b');b.textContent=val;var s=document.createElement('span');s.textContent=desc;c.appendChild(t);c.appendChild(b);c.appendChild(s);sp.appendChild(c);}
+  card('r','Ke bank syariah',rp(bank),bank>0?'Bagi hasil ±'+rp(bh)+' + membeli unit bank ±'+rp(unit):'Tidak ada potongan bank');
+  card('g','Ke tabungan Bu Sari',rp(tab),tab>0?'Milik Bu Sari, aman dan bisa diambil':'Tidak ada yang disisihkan');
+  card('','Ke rekening usaha',rp(usaha),'Langsung dipakai sehari-hari');
+  var n='';
+  if(rem) n='Rem aktif: omzet QRIS hari ini di bawah '+rp(REM)+', jadi tidak ada potongan maupun tagihan, dan tanpa denda.';
+  else if(ph===1) n='Fase Menabung: 2% seluruhnya menjadi tabungan Bu Sari. Belum ada bank dan belum ada aset.';
+  else if(ph===2) n='Fase Bermitra: 4% ke bank (bagi hasil 0,75% × porsi bank saat ini, sisanya membeli unit milik bank) dan 1% tetap ditabung. Contoh memakai porsi bank di awal Bermitra ('+Math.round(porsiBank*100)+'%).';
+  else n='Fase Mandiri: bank sudah lunas, jadi 5% seluruhnya menjadi tabungan Bu Sari.';
+  $('payNote').textContent=n;
+}
+
+/* ---- bagian 3 ---- */
+function phaseInfo(d){
+  var s=S.sim,x=s.days[d];
+  if(x.ph===1) return ['p1','Menabung','2% dari setiap pembayaran masuk tabungan wadiah. Bank belajar membaca omzet nyata.'];
+  if(x.ph===2) return ['p2','Bermitra','Aset dibeli bersama. Setoran 4% membayar bagi hasil dan membeli unit bank sedikit demi sedikit.'];
+  return ['p3','Mandiri','Bank sudah lunas. Aset sepenuhnya milik Bu Sari dan 5% menjadi tabungan.'];
+}
+function tile(a,b){var t=document.createElement('div');t.className='tile';var x=document.createElement('b');x.textContent=a;var y=document.createElement('span');y.textContent=b;t.appendChild(x);t.appendChild(y);return t;}
+function renderSim(){
+  var s=S.sim,d=S.day,x=s.days[d],pi=phaseInfo(d);
+  $('hariV').textContent=dayLabel(d);
+  var tag=$('phaseTag'); tag.className='phase '+pi[0].replace('p','p'); tag.textContent=pi[1]; if(pi[0]==='p1')tag.className='phase';
+  $('phaseText').textContent=pi[2];
+  var t=$('tiles'); t.innerHTML='';
+  t.appendChild(tile(rp(x.tab),'Saldo tabungan'));
+  if(x.ph===1){
+    t.appendChild(tile('0%','Porsi aset milik Bu Sari (belum ada aset)'));
+    t.appendChild(tile('Rp0','Bagi hasil yang sudah diterima bank'));
+    t.appendChild(tile(rp(CUT_SAVE*s.omzet),'Disisihkan per hari'));
+  } else {
+    var pedPct=(1-x.bank/s.aset)*100, units=s.aset/UNIT, mine=units*(1-x.bank/s.aset);
+    t.appendChild(tile(pedPct.toFixed(0)+'%','Porsi aset milik Bu Sari ('+mine.toFixed(1).replace('.',',')+' dari '+units.toFixed(0)+' unit)'));
+    t.appendChild(tile(rp(x.bh),'Bagi hasil yang sudah diterima bank'));
+    t.appendChild(tile(rp((x.ph===3?0.05:CUT_BANK+CUT_CAD)*s.omzet),'Dipotong per hari'));
+  }
+  if(x.ph===3) t.appendChild(tile(rp(0.05*s.omzet*DAYS),'Tabungan per bulan di fase Mandiri'));
+  drawCharts();
+}
+function X(i,n,l,r){return l+(i/(n-1))*(r-l);}
+function ns(tag,attrs,text){var e=document.createElementNS('http://www.w3.org/2000/svg',tag);for(var k in attrs)e.setAttribute(k,attrs[k]);if(text!=null)e.textContent=text;return e;}
+function drawCharts(){
+  var s=S.sim,days=s.days,n=days.length,L=46,R=886,c1=$('ch1'),c2=$('ch2');
+  c1.innerHTML='';c2.innerHTML='';
+  var top=28,bot=198,h=bot-top;
+  function y1(p){return bot-p*h;}
+  var xs2=X(s.i2,n,L,R), xs3=X(s.i3,n,L,R);
+  c1.appendChild(ns('rect',{x:L,y:top,width:xs2-L,height:h,fill:'#f4efe6'}));
+  [[L,xs2,'Menabung',NAVY],[xs2,xs3,'Bermitra',RED],[xs3,R,'Mandiri',GOLD]].forEach(function(b){
+    c1.appendChild(ns('text',{x:(b[0]+b[1])/2,y:18,'text-anchor':'middle','font-size':13,'font-weight':700,fill:b[3]},b[2]));
+  });
+  c1.appendChild(ns('text',{x:(L+xs2)/2,y:(top+bot)/2,'text-anchor':'middle','font-size':13,fill:MUTED},'belum ada aset'));
+  [0,0.5,1].forEach(function(p){
+    c1.appendChild(ns('line',{x1:L,x2:R,y1:y1(p),y2:y1(p),stroke:LINE,'stroke-width':1}));
+    c1.appendChild(ns('text',{x:L-8,y:y1(p)+4,'text-anchor':'end','font-size':12,fill:MUTED},Math.round(p*100)+'%'));
+  });
+  var pts=[],i;
+  for(i=s.i2;i<n;i++){pts.push([X(i,n,L,R),y1(1-days[i].bank/s.aset)]);}
+  var poly=pts.map(function(p){return p[0].toFixed(1)+','+p[1].toFixed(1);});
+  var ped=poly.concat([R+','+bot,xs2+','+bot]).join(' ');
+  var bank=[xs2+','+top,R+','+top].concat(poly.slice().reverse()).join(' ');
+  c1.appendChild(ns('polygon',{points:bank,fill:RED,opacity:0.85}));
+  c1.appendChild(ns('polygon',{points:ped,fill:NAVY}));
+  c1.appendChild(ns('text',{x:R-6,y:bot-8,'text-anchor':'end','font-size':12,'font-weight':600,fill:'#fff'},'milik Bu Sari'));
+  c1.appendChild(ns('text',{x:xs2+8,y:top+16,'font-size':12,'font-weight':600,fill:'#fff'},'milik bank'));
+  [[0,'bulan 1'],[s.i2,'bulan '+(Math.round(s.i2/DAYS)+1)],[s.i3,'bulan '+(Math.round(s.i3/DAYS)+1)]].forEach(function(t,k){
+    c1.appendChild(ns('text',{x:X(t[0],n,L,R),y:bot+17,'text-anchor':k===0?'start':'middle','font-size':12,fill:MUTED},t[1]));
+  });
+  var cx=X(S.day,n,L,R);
+  c1.appendChild(ns('line',{x1:cx,x2:cx,y1:top,y2:bot,stroke:'#1a1b2e','stroke-width':2,'stroke-dasharray':'4 3'}));
+  /* tabungan */
+  var mx=0;days.forEach(function(d){if(d.tab>mx)mx=d.tab;}); mx=mx||1;
+  var t2=10,b2=140,h2=b2-t2;
+  function y2(v){return b2-(v/mx)*h2;}
+  [0,0.5,1].forEach(function(p){
+    c2.appendChild(ns('line',{x1:L,x2:R,y1:y2(p*mx),y2:y2(p*mx),stroke:LINE}));
+    c2.appendChild(ns('text',{x:L-8,y:y2(p*mx)+4,'text-anchor':'end','font-size':11,fill:MUTED},p===0?'0':rpShort(p*mx)));
+  });
+  var line=days.map(function(d,k){return X(k,n,L,R).toFixed(1)+','+y2(d.tab).toFixed(1);}).join(' ');
+  c2.appendChild(ns('polyline',{points:line,fill:'none',stroke:GOLD,'stroke-width':2.5,'stroke-linejoin':'round'}));
+  c2.appendChild(ns('line',{x1:cx,x2:cx,y1:t2,y2:b2,stroke:'#1a1b2e','stroke-width':2,'stroke-dasharray':'4 3'}));
+  c2.appendChild(ns('circle',{cx:cx,cy:y2(days[S.day].tab),r:6,fill:RED,stroke:'#fff','stroke-width':2}));
+  c2.appendChild(ns('text',{x:(L+xs2)/2,y:b2+20,'text-anchor':'middle','font-size':12,fill:MUTED},'menumpuk'));
+  c2.appendChild(ns('text',{x:xs2+4,y:b2+20,'font-size':12,fill:MUTED},'dipakai jadi porsi modal, lalu menumpuk lagi'));
+}
+function rpShort(v){return v>=1e6?'Rp'+(v/1e6).toFixed(1).replace('.',',')+' jt':'Rp'+Math.round(v/1000)+' rb';}
+
+/* ---- bagian 4 ---- */
+function renderTable(){
+  var tb=document.querySelector('#tbl tbody'); tb.innerHTML='';
+  var list=[150000,200000,300000,400000]; if(list.indexOf(S.omzet)<0){list.push(S.omzet);list.sort(function(a,b){return a-b});}
+  var pp=S.sim.p.porsiPed;
+  list.forEach(function(o){
+    var q=quick(o,S.aset,pp), tr=document.createElement('tr'); if(o===S.omzet)tr.className='cur';
+    var lbl=rp(o)+(o===300000?' (normal)':o===150000?' (sepi)':o===400000?' (ramai)':'');
+    [lbl,rp(q.perDay),'±'+Math.round(q.months)+' bulan','±'+rp(q.bh),'±'+q.yield.toFixed(1).replace('.',',')+'%'].forEach(function(v){var td=document.createElement('td');td.textContent=v;tr.appendChild(td);});
+    tb.appendChild(tr);
+  });
+}
+
+/* ---- bagian 5 ---- */
+function closeBiz(){
+  var s=S.sim,x=s.days[S.day],r=(+$('resale').value)/100,out=$('closeOut');
+  if(x.ph===1){out.textContent='Pada titik ini belum ada pembiayaan. Tabungan '+rp(x.tab)+' tetap milik Bu Sari dan tidak ada yang ditagih.';return;}
+  var proceeds=s.aset*r, bankShare=proceeds*(x.bank/s.aset), me=proceeds-bankShare;
+  if(x.ph===3){out.textContent='Bank sudah lunas. Aset dijual '+rp(proceeds)+' dan seluruhnya milik Bu Sari, ditambah tabungan '+rp(x.tab)+'.';return;}
+  out.textContent='Aset dijual '+rp(proceeds)+'. Bank menerima '+rp(bankShare)+' (porsi '+Math.round(x.bank/s.aset*100)+'%), Bu Sari menerima '+rp(me)+' (porsi '+Math.round((1-x.bank/s.aset)*100)+'%). Bila hasil jual lebih kecil dari modal, kerugian dibagi sesuai porsi. Tidak ada sisa tagihan, dan tabungan '+rp(x.tab)+' tetap milik Bu Sari.';
+}
+
+/* ---- event ---- */
+['omzet','aset','bulan1'].forEach(function(i){$(i).addEventListener('input',readParams);});
+['nom','omzetHari'].forEach(function(i){$(i).addEventListener('input',function(){if(i==='omzetHari')this.dataset.touched='1';renderPay();});});
+document.querySelectorAll('#phaseSeg button').forEach(function(b){b.addEventListener('click',function(){
+  payPhase=+b.dataset.p; document.querySelectorAll('#phaseSeg button').forEach(function(o){o.setAttribute('aria-pressed',o===b?'true':'false');}); renderPay();});});
+$('hari').addEventListener('input',function(){S.day=+this.value;stop();renderSim();});
+$('resale').addEventListener('input',function(){$('resaleV').textContent=this.value+'%';});
+$('closeBtn').addEventListener('click',closeBiz);
+function setDay(d){S.day=d;$('hari').value=d;stop();renderSim();}
+$('jump1').addEventListener('click',function(){setDay(0);});
+$('jump2').addEventListener('click',function(){setDay(S.sim.i2);});
+$('jump3').addEventListener('click',function(){setDay(S.sim.i3);});
+function stop(){if(S.timer){clearInterval(S.timer);S.timer=null;$('play').textContent='Putar';}}
+$('play').addEventListener('click',function(){
+  if(S.timer){stop();return;}
+  var n=S.sim.days.length-1; if(S.day>=n){S.day=0;}
+  $('play').textContent='Jeda';
+  var step=Math.max(1,Math.round(n/220));
+  S.timer=setInterval(function(){
+    S.day=Math.min(n,S.day+step);$('hari').value=S.day;renderSim();
+    if(S.day>=n)stop();
+  },45);
+});
+$('resaleV').textContent=$('resale').value+'%';
+readParams();
+})();
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
